@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سلسلة — متتبع ستريك العادات اليومية</title>
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="سلسلة" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', '-apple-system', 'Segoe UI', 'Tahoma', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+    }
+    .check-pop {
+      animation: pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes pop {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-fade {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Custom subtle ring for streak flames */
+    .streak-glow {
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- App Shell -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-24">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-500/20 shrink-0">
+          <i data-lucide="flame" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">سلسلة</h1>
+          <p id="todayLabel" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="installAppBtn" type="button" title="تثبيت التطبيق على التلفون" class="hidden p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+        </button>
+        <button id="dataMenuBtn" type="button" title="تصدير أو استيراد البيانات" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="database" class="w-4 h-4"></i>
+        </button>
+        <button id="themeToggleBtn" type="button" title="تبديل المظهر" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button id="addHabitBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition-all">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>عادة جديدة</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">إنجاز اليوم</span>
+          <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span id="kpiTodayCount" class="text-2xl font-extrabold">0/0</span>
+          <span id="kpiTodayPct" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">0%</span>
+        </div>
+        <div class="mt-2.5 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div id="kpiTodayBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">أطول ستريك حالي</span>
+          <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <i data-lucide="flame" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="kpiCurrentStreak" class="text-2xl font-extrabold">0</span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">يوم</span>
+        </div>
+        <p id="kpiCurrentStreakName" class="text-xs text-slate-400 dark:text-slate-500 mt-1.5 truncate">ابدأ اليوم لتشعل أول ستريك</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">أفضل ستريك</span>
+          <span class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+            <i data-lucide="trophy" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="kpiBestStreak" class="text-2xl font-extrabold">0</span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">يوم</span>
+        </div>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1.5">أعلى رقم قياسي وصلتله</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">إجمالي الإنجازات</span>
+          <span class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span id="kpiTotalDone" class="text-2xl font-extrabold">0</span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">مرة</span>
+        </div>
+        <p id="kpiActiveCount" class="text-xs text-slate-400 dark:text-slate-500 mt-1.5">0 عادات فعّالة</p>
+      </div>
+    </section>
+
+    <!-- All Done Banner -->
+    <div id="allDoneBanner" class="hidden mb-6 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 text-white p-4 flex items-center justify-between gap-3 shadow-lg shadow-emerald-600/20">
+      <div class="flex items-center gap-3">
+        <div class="text-2xl">🎉</div>
+        <div>
+          <p class="font-extrabold text-sm sm:text-base">أحسنت! خلّصت كل عادات اليوم</p>
+          <p class="text-xs text-emerald-100">استمر هيج وكل يوم تكبر سلسلتك أكثر.</p>
+        </div>
+      </div>
+      <span class="text-xs font-bold bg-white/20 px-3 py-1.5 rounded-full shrink-0">100%</span>
+    </div>
+
+    <!-- Weekly Consistency Chart + Filter Bar -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+      <!-- 7-day chart -->
+      <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-sm font-extrabold">إنجاز آخر 7 أيام</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">نسبة إكمال عاداتك يوم بيوم</p>
+          </div>
+          <span id="weeklyAvgBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">المعدل: 0%</span>
+        </div>
+        <div id="weeklyChart" class="grid grid-cols-7 gap-2 items-end h-32 pt-2"></div>
+      </div>
+
+      <!-- Quick Status / Tips -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-extrabold mb-1">حالة اليوم</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed" id="motivationText">
+            اضغط على أي عادة تكملها حتى يزيد الستريك مالتك. التسجيل متاح لكل يوم بيومه فقط.
+          </p>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">تصفية حسب الحالة</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button data-status="all" type="button" class="status-filter-btn py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition-all">الكل</button>
+            <button data-status="pending" type="button" class="status-filter-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 transition-all">متبقية</button>
+            <button data-status="done" type="button" class="status-filter-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 transition-all">مكتملة</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Pills & Search -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+      <div id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0"></div>
+      <div class="relative sm:w-56 shrink-0">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input id="searchInput" type="text" placeholder="ابحث عن عادة..." class="w-full pr-9 pl-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition-all" />
+      </div>
+    </section>
+
+    <!-- Habits List -->
+    <main id="habitsContainer" class="space-y-3"></main>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-14 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl">✨</div>
+      <h3 class="font-extrabold text-base mb-1">ماكو عادات مطابقة</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">غيّر التصفية أو أضف عادة جديدة حتى تبدي الستريك مالتك.</p>
+      <button id="emptyAddBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition-colors">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>أضف أول عادة</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Add / Edit Habit Modal -->
+  <div id="habitModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-fade w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+        <h2 id="habitModalTitle" class="text-base font-extrabold">إضافة عادة جديدة</h2>
+        <button id="closeHabitModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="habitForm" class="p-5 space-y-4">
+        <input id="habitIdInput" type="hidden" />
+        <div>
+          <label for="habitNameInput" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">اسم العادة</label>
+          <input id="habitNameInput" type="text" required maxlength="60" placeholder="مثلاً: قراءة 20 صفحة، مشي 30 دقيقة..." class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label for="habitGoalInput" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">الهدف أو الملاحظة (اختياري)</label>
+          <input id="habitGoalInput" type="text" maxlength="80" placeholder="مثلاً: قبل النوم أو بعد الفجر" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">التصنيف</label>
+          <select id="habitCategoryInput" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500">
+            <option value="صحة">صحة</option>
+            <option value="تطوير ذات">تطوير ذات</option>
+            <option value="عبادة">عبادة</option>
+            <option value="عمل ودراسة">عمل ودراسة</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="habitProofTypeInput" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">دليل الإنجاز المطلوب</label>
+            <select id="habitProofTypeInput" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500">
+              <option value="photo">📷 صورة أو سكرين</option>
+              <option value="note">✍️ ملاحظة نصية</option>
+              <option value="both">📷+✍️ صورة وملاحظة</option>
+              <option value="timer">⏱️ مؤقت زمني</option>
+              <option value="none">بدون دليل</option>
+            </select>
+          </div>
+          <div id="timerMinutesWrapper" class="hidden">
+            <label for="habitTimerMinutesInput" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">مدة المؤقت (دقيقة)</label>
+            <input id="habitTimerMinutesInput" type="number" min="1" max="180" value="20" class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">الأيقونة</label>
+          <div id="emojiPicker" class="grid grid-cols-8 gap-1.5"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">اللون</label>
+          <div id="colorPicker" class="flex items-center gap-2.5 flex-wrap"></div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition-colors">حفظ العادة</button>
+          <button id="cancelHabitBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Habit Calendar History Modal -->
+  <div id="historyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-fade w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="historyEmoji" class="text-2xl"></span>
+          <div class="min-w-0">
+            <h2 id="historyTitle" class="text-base font-extrabold truncate"></h2>
+            <p id="historySubtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          </div>
+        </div>
+        <button id="closeHistoryModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5">
+        <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5">
+            <div id="historyCurrentStreak" class="text-lg font-extrabold text-amber-500">0</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">الستريك الحالي</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5">
+            <div id="historyBestStreak" class="text-lg font-extrabold text-purple-500">0</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">أفضل ستريك</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5">
+            <div id="historyTotalCount" class="text-lg font-extrabold text-emerald-500">0</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">إجمالي الأيام</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-600 dark:text-slate-300">سجل آخر 35 يوم</span>
+          <span class="text-[11px] text-slate-400">التسجيل متاح لليوم فقط</span>
+        </div>
+        <div id="historyGrid" class="grid grid-cols-7 gap-1.5"></div>
+        <div id="historyProofPreview" class="hidden mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-fade w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 text-center">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-extrabold mb-1">حذف العادة؟</h3>
+      <p id="deleteModalDesc" class="text-sm text-slate-500 dark:text-slate-400 mb-5"></p>
+      <div class="flex items-center gap-2">
+        <button id="confirmDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition-colors">نعم، احذفها</button>
+        <button id="cancelDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Backup Modal -->
+  <div id="dataModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-fade w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-base font-extrabold">إدارة بياناتك</h2>
+        <button id="closeDataModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          بياناتك تنحفظ تلقائياً داخل المتصفح على جهازك. تقدر تصدّر نسخة احتياطية كملف JSON أو تسترجعها بأي وقت.
+        </p>
+        <button id="exportBtn" type="button" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold hover:opacity-90 transition-opacity">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>تصدير نسخة احتياطية (JSON)</span>
+        </button>
+        <label class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-bold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>استيراد نسخة احتياطية</span>
+          <input id="importInput" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+        <button id="resetAllBtn" type="button" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>إعادة ضبط العادات الافتراضية</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Proof Submission Modal -->
+  <div id="proofModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+    <div class="modal-fade w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="proofModalEmoji" class="text-2xl"></span>
+          <div class="min-w-0">
+            <h2 id="proofModalTitle" class="text-base font-extrabold truncate">إثبات إنجاز اليوم</h2>
+            <p id="proofModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+          </div>
+        </div>
+        <button id="closeProofModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="proofModalBody" class="p-5 space-y-4 overflow-y-auto">
+        <!-- Existing completed proof view -->
+        <div id="proofExistingView" class="hidden space-y-3">
+          <div class="flex items-center justify-between text-xs bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 px-3 py-2 rounded-xl font-bold">
+            <span>✅ تم تسجيل إنجاز اليوم بدليل</span>
+            <span id="proofExistingTime"></span>
+          </div>
+          <div id="proofExistingContent" class="space-y-3"></div>
+          <div class="flex items-center gap-2 pt-1">
+            <button id="shareProofBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-bold hover:opacity-90 transition-opacity">
+              <i data-lucide="share-2" class="w-4 h-4"></i>
+              <span>مشاركة الإثبات</span>
+            </button>
+            <button id="undoTodayProofBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-bold hover:bg-rose-100 dark:hover:bg-rose-950/80 transition-colors">
+              تراجع عن اليوم
+            </button>
+          </div>
+        </div>
+
+        <!-- Submit new proof view -->
+        <div id="proofSubmitView" class="space-y-4">
+          <!-- Photo Section -->
+          <div id="proofPhotoSection" class="hidden space-y-2">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">ارفع صورة أو التقطها بالكاميرا كدليل</label>
+            <label id="proofPhotoDropzone" class="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 cursor-pointer hover:border-emerald-500 transition-colors">
+              <i data-lucide="camera" class="w-6 h-6 text-emerald-600 dark:text-emerald-400"></i>
+              <span class="text-xs font-bold text-slate-600 dark:text-slate-300">اضغط لالتقاط صورة أو اختيارها من الجهاز</span>
+              <input id="proofPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+            <div id="proofPhotoPreviewWrap" class="hidden relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
+              <img id="proofPhotoPreviewImg" src="" alt="معاينة دليل الإنجاز" class="w-full max-h-52 object-cover" />
+              <button id="removeProofPhotoBtn" type="button" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-xs font-bold hover:bg-slate-900 transition-colors">تغيير الصورة</button>
+            </div>
+          </div>
+
+          <!-- Note Section -->
+          <div id="proofNoteSection" class="hidden space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="proofNoteInput" class="block text-xs font-bold text-slate-600 dark:text-slate-300">ملاحظة إثبات الإنجاز</label>
+              <span id="proofNoteCounter" class="text-[11px] font-bold text-slate-400">0 / 10 أحرف على الأقل</span>
+            </div>
+            <textarea id="proofNoteInput" rows="3" maxlength="240" placeholder="مثلاً: قرأت من صفحة 20 إلى 40، أو خلّصت التمرين كامل..." class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 resize-none"></textarea>
+          </div>
+
+          <!-- Timer Section -->
+          <div id="proofTimerSection" class="hidden space-y-3 text-center">
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-5">
+              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">خلّص المؤقت حتى ينفتح تأكيد الإنجاز</p>
+              <div id="proofTimerDisplay" class="text-4xl font-extrabold tracking-wider text-slate-900 dark:text-white tabular-nums my-2">00:00</div>
+              <div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mb-4">
+                <div id="proofTimerBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div class="flex items-center justify-center gap-2">
+                <button id="timerToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition-colors">
+                  <i data-lucide="play" class="w-4 h-4"></i>
+                  <span>ابدأ المؤقت</span>
+                </button>
+                <button id="timerResetBtn" type="button" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  <span>إعادة</span>
+                </button>
+              </div>
+            </div>
+            <p id="timerStatusHint" class="text-xs font-semibold text-amber-600 dark:text-amber-400"></p>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            <button id="submitProofBtn" type="button" disabled class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-bold shadow-md shadow-emerald-600/20 disabled:shadow-none transition-all">
+              تأكيد الإنجاز وتسجيل الستريك
+            </button>
+            <button id="cancelProofBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">إلغاء</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none w-[calc(100%-2rem)] max-w-sm"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'silsila_habit_streak_v1';
+      const THEME_KEY = 'silsila_theme_v1';
+
+      const CATEGORIES = ['الكل', 'صحة', 'تطوير ذات', 'عبادة', 'عمل ودراسة', 'أخرى'];
+      const EMOJIS = ['💧', '📚', '🏃', '🕌', '😴', '🧘', '💪', '✍️', '🎯', '🥗', '☕', '💻', '🧠', '🎧', '🚶', '🌿'];
+      const COLORS = [
+        { key: 'emerald', bg: 'bg-emerald-500', soft: 'bg-emerald-50 dark:bg-emerald-950/50', text: 'text-emerald-600 dark:text-emerald-400', ring: 'ring-emerald-500' },
+        { key: 'amber',   bg: 'bg-amber-500',   soft: 'bg-amber-50 dark:bg-amber-950/50',     text: 'text-amber-600 dark:text-amber-400',     ring: 'ring-amber-500' },
+        { key: 'sky',     bg: 'bg-sky-500',     soft: 'bg-sky-50 dark:bg-sky-950/50',         text: 'text-sky-600 dark:text-sky-400',         ring: 'ring-sky-500' },
+        { key: 'purple',  bg: 'bg-purple-500',  soft: 'bg-purple-50 dark:bg-purple-950/50',   text: 'text-purple-600 dark:text-purple-400',   ring: 'ring-purple-500' },
+        { key: 'rose',    bg: 'bg-rose-500',    soft: 'bg-rose-50 dark:bg-rose-950/50',       text: 'text-rose-600 dark:text-rose-400',       ring: 'ring-rose-500' },
+        { key: 'indigo',  bg: 'bg-indigo-500',  soft: 'bg-indigo-50 dark:bg-indigo-950/50',   text: 'text-indigo-600 dark:text-indigo-400',   ring: 'ring-indigo-500' },
+      ];
+
+      function getColorMeta(key) {
+        return COLORS.find(c => c.key === key) || COLORS[0];
+      }
+
+      // Date helpers (local timezone YYYY-MM-DD)
+      function toDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getTodayDate() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function addDays(date, delta) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        d.setDate(d.getDate() + delta);
+        return d;
+      }
+
+      function getShortArabicDay(date) {
+        return new Intl.DateTimeFormat('ar-IQ', { weekday: 'short' }).format(date);
+      }
+
+      function getFullArabicDate(date) {
+        return new Intl.DateTimeFormat('ar-IQ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+      }
+
+      const PROOF_LABELS = {
+        photo: '📷 صورة',
+        note: '✍️ ملاحظة',
+        both: '📷+✍️ صورة وملاحظة',
+        timer: '⏱️ مؤقت',
+        none: '',
+      };
+      const MIN_NOTE_LEN = 10;
+
+      function getProofBadgeLabel(habit) {
+        const pt = habit.proofType || 'none';
+        if (pt === 'timer') return `⏱️ مؤقت ${habit.timerMinutes || 20} د`;
+        return PROOF_LABELS[pt] || '';
+      }
+
+      function getDefaultHabits() {
+        return [
+          {
+            id: 'h_water',
+            name: 'شرب 8 أكواب ماء',
+            goal: 'موزعة على طول اليوم',
+            category: 'صحة',
+            emoji: '💧',
+            color: 'sky',
+            proofType: 'photo',
+            timerMinutes: 10,
+            dates: {},
+            proofs: {},
+            createdAt: toDateKey(getTodayDate()),
+          },
+          {
+            id: 'h_read',
+            name: 'قراءة 20 صفحة',
+            goal: 'قبل النوم بنص ساعة',
+            category: 'تطوير ذات',
+            emoji: '📚',
+            color: 'purple',
+            proofType: 'both',
+            timerMinutes: 20,
+            dates: {},
+            proofs: {},
+            createdAt: toDateKey(getTodayDate()),
+          },
+          {
+            id: 'h_walk',
+            name: 'مشي أو رياضة 30 دقيقة',
+            goal: 'أي نشاط حركي خفيف أو تمرين',
+            category: 'صحة',
+            emoji: '🏃',
+            color: 'emerald',
+            proofType: 'timer',
+            timerMinutes: 30,
+            dates: {},
+            proofs: {},
+            createdAt: toDateKey(getTodayDate()),
+          },
+          {
+            id: 'h_sleep',
+            name: 'نوم قبل الساعة 12 بالليل',
+            goal: 'حتى تكعد نشيط الصبح',
+            category: 'صحة',
+            emoji: '😴',
+            color: 'indigo',
+            proofType: 'note',
+            timerMinutes: 10,
+            dates: {},
+            proofs: {},
+            createdAt: toDateKey(getTodayDate()),
+          },
+        ];
+      }
+
+      // State
+      let state = {
+        habits: [],
+        categoryFilter: 'الكل',
+        statusFilter: 'all',
+        searchQuery: '',
+        selectedEmoji: EMOJIS[0],
+        selectedColor: COLORS[0].key,
+        activeHistoryId: null,
+        pendingDeleteId: null,
+        activeProofHabitId: null,
+        draftProofPhoto: '',
+        timerInterval: null,
+        timerRemainingSec: 0,
+        timerTotalSec: 0,
+        timerRunning: false,
+      };
+
+      const IDB_NAME = 'silsila_pwa_db';
+      const IDB_STORE = 'kv';
+      let idbPromise = null;
+
+      function normalizeHabits(arr) {
+        return arr.map(h => ({
+          ...h,
+          proofType: h.proofType || 'none',
+          timerMinutes: Number(h.timerMinutes) > 0 ? Number(h.timerMinutes) : 20,
+          dates: (h.dates && typeof h.dates === 'object') ? h.dates : {},
+          proofs: (h.proofs && typeof h.proofs === 'object') ? h.proofs : {},
+        }));
+      }
+
+      function openIDB() {
+        if (idbPromise) return idbPromise;
+        idbPromise = new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('no idb'));
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return idbPromise;
+      }
+
+      async function idbGet(key) {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbSet(key, val) {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const req = tx.objectStore(IDB_STORE).put(val, key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              state.habits = normalizeHabits(parsed);
+              return;
+            }
+          }
+        } catch (err) {
+          // ignore storage errors
+        }
+        state.habits = getDefaultHabits();
+      }
+
+      async function hydrateFromIDB() {
+        try {
+          const saved = await idbGet(STORAGE_KEY);
+          if (Array.isArray(saved) && saved.length >= 0) {
+            state.habits = normalizeHabits(saved);
+            renderAll();
+          } else {
+            await idbSet(STORAGE_KEY, state.habits);
+          }
+        } catch (err) {
+          // Fallback silently to localStorage
+        }
+      }
+
+      function saveState() {
+        idbSet(STORAGE_KEY, state.habits).catch(() => {});
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.habits));
+        } catch (err) {
+          // Photo payload may exceed localStorage quota; IndexedDB still stores it
+        }
+      }
+
+      function loadTheme() {
+        try {
+          const saved = localStorage.getItem(THEME_KEY);
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (err) {
+          // ignore
+        }
+        updateThemeIcon();
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        } catch (err) {}
+        updateThemeIcon();
+      }
+
+      function updateThemeIcon() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const btn = document.getElementById('themeToggleBtn');
+        if (btn) {
+          btn.innerHTML = `<i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+          lucide.createIcons({ nodes: [btn] });
+        }
+      }
+
+      // Streak calculations
+      function calcCurrentStreak(habit) {
+        const today = getTodayDate();
+        const todayKey = toDateKey(today);
+        const dates = habit.dates || {};
+
+        let cursor = dates[todayKey] ? today : addDays(today, -1);
+        let streak = 0;
+
+        while (dates[toDateKey(cursor)]) {
+          streak += 1;
+          cursor = addDays(cursor, -1);
+          if (streak > 3650) break;
+        }
+        return streak;
+      }
+
+      function calcBestStreak(habit) {
+        const keys = Object.keys(habit.dates || {}).filter(k => habit.dates[k]).sort();
+        if (keys.length === 0) return 0;
+
+        let best = 1;
+        let run = 1;
+        for (let i = 1; i < keys.length; i++) {
+          const prev = new Date(keys[i - 1] + 'T00:00:00');
+          const curr = new Date(keys[i] + 'T00:00:00');
+          const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+          if (diffDays === 1) {
+            run += 1;
+            if (run > best) best = run;
+          } else if (diffDays > 1) {
+            run = 1;
+          }
+        }
+        return best;
+      }
+
+      function calcTotalDone(habit) {
+        return Object.values(habit.dates || {}).filter(Boolean).length;
+      }
+
+      function isAtRiskToday(habit) {
+        const today = getTodayDate();
+        const todayKey = toDateKey(today);
+        const yestKey = toDateKey(addDays(today, -1));
+        return !habit.dates[todayKey] && Boolean(habit.dates[yestKey]);
+      }
+
+      // Toast
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const styles = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'info'
+          ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900'
+          : 'bg-emerald-600 text-white';
+
+        el.className = `toast-enter px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg ${styles} pointer-events-auto text-center`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2400);
+      }
+
+      function triggerConfetti(big = false) {
+        if (typeof confetti !== 'function') return;
+        try {
+          if (big) {
+            confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
+            setTimeout(() => confetti({ particleCount: 60, spread: 90, origin: { y: 0.55 } }), 220);
+          } else {
+            confetti({ particleCount: 28, spread: 55, startVelocity: 25, origin: { y: 0.65 } });
+          }
+        } catch (err) {}
+      }
+
+      // Actions
+      function completeHabitToday(habitId, proofObj = null) {
+        const habit = state.habits.find(h => h.id === habitId);
+        if (!habit) return;
+        const todayKey = toDateKey(getTodayDate());
+        const prevAllDone = state.habits.length > 0 && state.habits.every(h => Boolean(h.dates[todayKey]));
+
+        habit.dates[todayKey] = true;
+        if (!habit.proofs || typeof habit.proofs !== 'object') habit.proofs = {};
+        if (proofObj) {
+          habit.proofs[todayKey] = proofObj;
+        }
+        saveState();
+        renderAll();
+        if (state.activeHistoryId === habitId) renderHistoryModal(habitId);
+
+        const streak = calcCurrentStreak(habit);
+        const nowAllDone = state.habits.length > 0 && state.habits.every(h => Boolean(h.dates[todayKey]));
+        if (!prevAllDone && nowAllDone) {
+          triggerConfetti(true);
+          showToast('بطل! خلّصت كل عادات اليوم 🎉');
+        } else {
+          triggerConfetti(false);
+          showToast(`عاشت إيدك! ستريك "${habit.name}" صار ${streak} ${streak === 1 ? 'يوم' : 'أيام'} 🔥`);
+        }
+      }
+
+      function undoHabitToday(habitId) {
+        const habit = state.habits.find(h => h.id === habitId);
+        if (!habit) return;
+        const todayKey = toDateKey(getTodayDate());
+        delete habit.dates[todayKey];
+        if (habit.proofs) delete habit.proofs[todayKey];
+        saveState();
+        renderAll();
+        if (state.activeHistoryId === habitId) renderHistoryModal(habitId);
+        showToast('تم التراجع عن إنجاز اليوم', 'info');
+      }
+
+      function toggleHabitDate(habitId, dateKey, celebrate = true) {
+        const habit = state.habits.find(h => h.id === habitId);
+        if (!habit) return;
+
+        const todayKey = toDateKey(getTodayDate());
+        if (dateKey !== todayKey) {
+          showToast('تقدر تسجل الإنجاز لليوم بس، كل يوم بيومه', 'info');
+          return;
+        }
+
+        const proofType = habit.proofType || 'none';
+        const isDone = Boolean(habit.dates[todayKey]);
+
+        if (proofType !== 'none') {
+          openProofModal(habitId);
+          return;
+        }
+
+        if (isDone) {
+          undoHabitToday(habitId);
+        } else {
+          completeHabitToday(habitId, null);
+        }
+      }
+
+      // Proof modal helpers
+      function stopProofTimer() {
+        if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+        state.timerRunning = false;
+      }
+
+      function formatMMSS(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function updateTimerUI() {
+        const disp = document.getElementById('proofTimerDisplay');
+        const bar = document.getElementById('proofTimerBar');
+        const toggleBtn = document.getElementById('timerToggleBtn');
+        const hint = document.getElementById('timerStatusHint');
+        if (!disp || !bar) return;
+
+        disp.textContent = formatMMSS(state.timerRemainingSec);
+        const doneSec = state.timerTotalSec - state.timerRemainingSec;
+        const pct = state.timerTotalSec > 0 ? Math.min(100, Math.round((doneSec / state.timerTotalSec) * 100)) : 0;
+        bar.style.width = `${pct}%`;
+        bar.className = `h-full rounded-full transition-all duration-300 ${state.timerRemainingSec <= 0 ? 'bg-emerald-500' : 'bg-amber-500'}`;
+
+        if (state.timerRemainingSec <= 0) {
+          toggleBtn.disabled = true;
+          toggleBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>اكتمل الوقت!</span>';
+          toggleBtn.className = 'inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold cursor-default';
+          hint.textContent = 'ممتاز! خلّصت الوقت المطلوب، هسه تقدر تأكّد الإنجاز.';
+          hint.className = 'text-xs font-bold text-emerald-600 dark:text-emerald-400';
+        } else {
+          toggleBtn.disabled = false;
+          toggleBtn.className = 'inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition-colors';
+          toggleBtn.innerHTML = state.timerRunning
+            ? '<i data-lucide="pause" class="w-4 h-4"></i><span>إيقاف مؤقت</span>'
+            : '<i data-lucide="play" class="w-4 h-4"></i><span>ابدأ المؤقت</span>';
+          hint.textContent = state.timerRunning ? 'المؤقت يشتغل... خلّيك مستمر!' : 'اضغط "ابدأ المؤقت" حتى يبدأ العد التنازلي.';
+          hint.className = 'text-xs font-semibold text-amber-600 dark:text-amber-400';
+        }
+        lucide.createIcons({ nodes: [toggleBtn] });
+        updateSubmitProofButton();
+      }
+
+      function updateSubmitProofButton() {
+        const habit = state.habits.find(h => h.id === state.activeProofHabitId);
+        const btn = document.getElementById('submitProofBtn');
+        const noteCounter = document.getElementById('proofNoteCounter');
+        const noteVal = document.getElementById('proofNoteInput').value.trim();
+        if (!habit || !btn) return;
+
+        if (noteCounter) {
+          const len = noteVal.length;
+          noteCounter.textContent = len >= MIN_NOTE_LEN ? `${len} حرف ✓` : `${len} / ${MIN_NOTE_LEN} أحرف على الأقل`;
+          noteCounter.className = `text-[11px] font-bold ${len >= MIN_NOTE_LEN ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`;
+        }
+
+        const pt = habit.proofType || 'none';
+        let valid = false;
+        if (pt === 'photo') valid = Boolean(state.draftProofPhoto);
+        else if (pt === 'note') valid = noteVal.length >= MIN_NOTE_LEN;
+        else if (pt === 'both') valid = Boolean(state.draftProofPhoto) && noteVal.length >= MIN_NOTE_LEN;
+        else if (pt === 'timer') valid = state.timerRemainingSec <= 0;
+        else valid = true;
+
+        btn.disabled = !valid;
+      }
+
+      function openProofModal(habitId) {
+        const habit = state.habits.find(h => h.id === habitId);
+        if (!habit) return;
+        stopProofTimer();
+        state.activeProofHabitId = habitId;
+        state.draftProofPhoto = '';
+
+        const todayKey = toDateKey(getTodayDate());
+        const isDone = Boolean(habit.dates[todayKey]);
+        const existingProof = (habit.proofs && habit.proofs[todayKey]) || null;
+
+        document.getElementById('proofModalEmoji').textContent = habit.emoji;
+        document.getElementById('proofModalTitle').textContent = habit.name;
+        document.getElementById('proofModalSubtitle').textContent = getProofBadgeLabel(habit) || habit.category;
+
+        const existingView = document.getElementById('proofExistingView');
+        const submitView = document.getElementById('proofSubmitView');
+
+        if (isDone) {
+          existingView.classList.remove('hidden');
+          submitView.classList.add('hidden');
+          document.getElementById('proofExistingTime').textContent = existingProof && existingProof.timestamp ? existingProof.timestamp : todayKey;
+          const content = document.getElementById('proofExistingContent');
+          if (!existingProof) {
+            content.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">تم تسجيل الإنجاز لهذا اليوم.</p>';
+          } else {
+            let html = '';
+            if (existingProof.photoDataUrl) {
+              html += `<img src="${existingProof.photoDataUrl}" alt="صورة الدليل" class="w-full max-h-60 object-cover rounded-xl border border-slate-200 dark:border-slate-700" />`;
+            }
+            if (existingProof.note) {
+              html += `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm leading-relaxed">${escapeHtml(existingProof.note)}</div>`;
+            }
+            if (existingProof.timerMinutes) {
+              html += `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs font-bold text-amber-700 dark:text-amber-300">⏱️ اكتمل مؤقت ${existingProof.timerMinutes} دقيقة بنجاح</div>`;
+            }
+            content.innerHTML = html;
+          }
+        } else {
+          existingView.classList.add('hidden');
+          submitView.classList.remove('hidden');
+
+          const pt = habit.proofType || 'photo';
+          document.getElementById('proofPhotoSection').classList.toggle('hidden', pt !== 'photo' && pt !== 'both');
+          document.getElementById('proofNoteSection').classList.toggle('hidden', pt !== 'note' && pt !== 'both');
+          document.getElementById('proofTimerSection').classList.toggle('hidden', pt !== 'timer');
+
+          document.getElementById('proofPhotoPreviewWrap').classList.add('hidden');
+          document.getElementById('proofPhotoDropzone').classList.remove('hidden');
+          document.getElementById('proofPhotoPreviewImg').src = '';
+          document.getElementById('proofPhotoInput').value = '';
+          document.getElementById('proofNoteInput').value = '';
+
+          if (pt === 'timer') {
+            state.timerTotalSec = (Number(habit.timerMinutes) > 0 ? Number(habit.timerMinutes) : 20) * 60;
+            state.timerRemainingSec = state.timerTotalSec;
+            updateTimerUI();
+          } else {
+            updateSubmitProofButton();
+          }
+        }
+
+        document.getElementById('proofModal').classList.remove('hidden');
+        lucide.createIcons({ nodes: [document.getElementById('proofModal')] });
+      }
+
+      function closeProofModal() {
+        stopProofTimer();
+        state.activeProofHabitId = null;
+        state.draftProofPhoto = '';
+        document.getElementById('proofModal').classList.add('hidden');
+      }
+
+      function compressImageFile(file, callback) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 640;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+            callback(dataUrl);
+          };
+          img.onerror = () => showToast('تعذر قراءة الصورة، جرب صورة ثانية', 'error');
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function shareProofText() {
+        const habit = state.habits.find(h => h.id === state.activeProofHabitId);
+        if (!habit) return;
+        const todayKey = toDateKey(getTodayDate());
+        const proof = (habit.proofs && habit.proofs[todayKey]) || {};
+        const streak = calcCurrentStreak(habit);
+        const lines = [
+          `✅ أنجزت عادة: ${habit.emoji} ${habit.name}`,
+          `🔥 الستريك الحالي: ${streak} ${streak === 1 ? 'يوم' : 'أيام'}`,
+          `📅 التاريخ: ${todayKey}${proof.timestamp ? ` (${proof.timestamp})` : ''}`,
+        ];
+        if (proof.note) lines.push(`✍️ الإثبات: ${proof.note}`);
+        if (proof.timerMinutes) lines.push(`⏱️ المدة المكتملة: ${proof.timerMinutes} دقيقة`);
+        if (proof.photoDataUrl) lines.push(`📷 مرفق صورة دليل داخل التطبيق.`);
+        const text = lines.join('\n');
+
+        if (navigator.share) {
+          navigator.share({ title: `إثبات إنجاز: ${habit.name}`, text }).catch(() => {});
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('اننسخ نص الإثبات! تقدر تدزه لصديقك ✓');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('اننسخ نص الإثبات! تقدر تدزه لصديقك ✓');
+        } catch (err) {
+          showToast('تعذر النسخ التلقائي', 'error');
+        }
+        ta.remove();
+      }
+
+      function openHabitModal(habitId = null) {
+        const modal = document.getElementById('habitModal');
+        const title = document.getElementById('habitModalTitle');
+        const idInput = document.getElementById('habitIdInput');
+        const nameInput = document.getElementById('habitNameInput');
+        const goalInput = document.getElementById('habitGoalInput');
+        const catInput = document.getElementById('habitCategoryInput');
+        const proofInput = document.getElementById('habitProofTypeInput');
+        const timerInput = document.getElementById('habitTimerMinutesInput');
+
+        if (habitId) {
+          const habit = state.habits.find(h => h.id === habitId);
+          if (!habit) return;
+          title.textContent = 'تعديل العادة';
+          idInput.value = habit.id;
+          nameInput.value = habit.name;
+          goalInput.value = habit.goal || '';
+          catInput.value = habit.category || 'صحة';
+          proofInput.value = habit.proofType || 'none';
+          timerInput.value = habit.timerMinutes || 20;
+          state.selectedEmoji = habit.emoji || EMOJIS[0];
+          state.selectedColor = habit.color || COLORS[0].key;
+        } else {
+          title.textContent = 'إضافة عادة جديدة';
+          idInput.value = '';
+          nameInput.value = '';
+          goalInput.value = '';
+          catInput.value = 'صحة';
+          proofInput.value = 'photo';
+          timerInput.value = 20;
+          state.selectedEmoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+          state.selectedColor = COLORS[Math.floor(Math.random() * COLORS.length)].key;
+        }
+        document.getElementById('timerMinutesWrapper').classList.toggle('hidden', proofInput.value !== 'timer');
+
+        renderEmojiPicker();
+        renderColorPicker();
+        modal.classList.remove('hidden');
+        setTimeout(() => nameInput.focus(), 60);
+      }
+
+      function closeHabitModal() {
+        document.getElementById('habitModal').classList.add('hidden');
+      }
+
+      function renderEmojiPicker() {
+        const el = document.getElementById('emojiPicker');
+        el.innerHTML = EMOJIS.map(emoji => {
+          const active = state.selectedEmoji === emoji;
+          return `<button type="button" data-emoji="${emoji}" class="h-10 rounded-xl text-xl flex items-center justify-center border transition-all ${
+            active
+              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 scale-105'
+              : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }">${emoji}</button>`;
+        }).join('');
+        el.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedEmoji = btn.dataset.emoji;
+            renderEmojiPicker();
+          });
+        });
+      }
+
+      function renderColorPicker() {
+        const el = document.getElementById('colorPicker');
+        el.innerHTML = COLORS.map(c => {
+          const active = state.selectedColor === c.key;
+          return `<button type="button" data-color="${c.key}" title="${c.key}" class="w-8 h-8 rounded-full ${c.bg} transition-all ${
+            active ? `ring-2 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 ${c.ring} scale-110` : 'opacity-70 hover:opacity-100'
+          }"></button>`;
+        }).join('');
+        el.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedColor = btn.dataset.color;
+            renderColorPicker();
+          });
+        });
+      }
+
+      function handleSaveHabit(e) {
+        e.preventDefault();
+        const id = document.getElementById('habitIdInput').value.trim();
+        const name = document.getElementById('habitNameInput').value.trim();
+        const goal = document.getElementById('habitGoalInput').value.trim();
+        const category = document.getElementById('habitCategoryInput').value;
+        const proofType = document.getElementById('habitProofTypeInput').value;
+        const timerMinutes = Math.max(1, Math.min(180, Number(document.getElementById('habitTimerMinutesInput').value) || 20));
+
+        if (!name) return;
+
+        if (id) {
+          const habit = state.habits.find(h => h.id === id);
+          if (habit) {
+            habit.name = name;
+            habit.goal = goal;
+            habit.category = category;
+            habit.proofType = proofType;
+            habit.timerMinutes = timerMinutes;
+            habit.emoji = state.selectedEmoji;
+            habit.color = state.selectedColor;
+            showToast('تم تحديث العادة ✓', 'info');
+          }
+        } else {
+          state.habits.unshift({
+            id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            goal,
+            category,
+            proofType,
+            timerMinutes,
+            emoji: state.selectedEmoji,
+            color: state.selectedColor,
+            dates: {},
+            proofs: {},
+            createdAt: toDateKey(getTodayDate()),
+          });
+          showToast('انضافت العادة الجديدة! ابدأ الستريك اليوم 🔥');
+        }
+
+        saveState();
+        closeHabitModal();
+        renderAll();
+      }
+
+      function openDeleteModal(habitId) {
+        const habit = state.habits.find(h => h.id === habitId);
+        if (!habit) return;
+        state.pendingDeleteId = habitId;
+        document.getElementById('deleteModalDesc').textContent = `متأكد تريد حذف "${habit.name}" وكل سجل الستريك مالتها؟`;
+        document.getElementById('deleteModal').classList.remove('hidden');
+      }
+
+      function closeDeleteModal() {
+        state.pendingDeleteId = null;
+        document.getElementById('deleteModal').classList.add('hidden');
+      }
+
+      function confirmDelete() {
+        if (!state.pendingDeleteId) return;
+        state.habits = state.habits.filter(h => h.id !== state.pendingDeleteId);
+        saveState();
+        closeDeleteModal();
+        renderAll();
+        showToast('تم حذف العادة', 'info');
+      }
+
+      function openHistoryModal(habitId) {
+        state.activeHistoryId = habitId;
+        renderHistoryModal(habitId);
+        document.getElementById('historyModal').classList.remove('hidden');
+      }
+
+      function closeHistoryModal() {
+        state.activeHistoryId = null;
+        document.getElementById('historyModal').classList.add('hidden');
+      }
+
+      function renderHistoryModal(habitId) {
+        const habit = state.habits.find(h => h.id === habitId);
+        if (!habit) return;
+
+        const color = getColorMeta(habit.color);
+        document.getElementById('historyEmoji').textContent = habit.emoji;
+        document.getElementById('historyTitle').textContent = habit.name;
+        document.getElementById('historySubtitle').textContent = habit.goal || habit.category;
+        document.getElementById('historyCurrentStreak').textContent = calcCurrentStreak(habit);
+        document.getElementById('historyBestStreak').textContent = calcBestStreak(habit);
+        document.getElementById('historyTotalCount').textContent = calcTotalDone(habit);
+
+        const today = getTodayDate();
+        const todayKey = toDateKey(today);
+        const grid = document.getElementById('historyGrid');
+        const cells = [];
+
+        for (let i = 34; i >= 0; i--) {
+          const d = addDays(today, -i);
+          const key = toDateKey(d);
+          const done = Boolean(habit.dates[key]);
+          const isToday = key === todayKey;
+          const dayNum = d.getDate();
+          const label = d.toLocaleDateString('ar-IQ', { day: 'numeric', month: 'short' });
+
+          if (isToday) {
+            cells.push(`
+              <button type="button" data-hdate="${key}" title="${label} (اليوم - اضغط للتسجيل)" class="aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-bold border transition-all ring-2 ring-amber-400 ring-offset-1 ring-offset-white dark:ring-offset-slate-900 ${
+                done
+                  ? `${color.bg} text-white border-transparent shadow-sm`
+                  : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'
+              }">
+                <span>${dayNum}</span>
+              </button>
+            `);
+          } else {
+            cells.push(`
+              <div title="${label} (للعرض فقط)" class="aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-bold border select-none cursor-default ${
+                done
+                  ? `${color.bg} text-white border-transparent opacity-90`
+                  : 'bg-slate-50 dark:bg-slate-800/50 text-slate-400 dark:text-slate-500 border-slate-200/60 dark:border-slate-800 opacity-75'
+              }">
+                <span>${dayNum}</span>
+              </div>
+            `);
+          }
+        }
+
+        const preview = document.getElementById('historyProofPreview');
+        preview.classList.add('hidden');
+        preview.innerHTML = '';
+
+        grid.innerHTML = cells.join('');
+        grid.querySelectorAll('button[data-hdate]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            toggleHabitDate(habitId, btn.dataset.hdate, true);
+          });
+        });
+        grid.querySelectorAll('div[title]').forEach((cell, idx) => {
+          const d = addDays(today, -(34 - idx));
+          const key = toDateKey(d);
+          const p = habit.proofs && habit.proofs[key];
+          if (p) {
+            cell.classList.add('cursor-pointer', 'ring-1', 'ring-emerald-400');
+            cell.addEventListener('click', () => {
+              let html = `<div class="flex items-center justify-between text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span>دليل يوم ${key}</span><span>${p.timestamp || ''}</span></div>`;
+              if (p.photoDataUrl) html += `<img src="${p.photoDataUrl}" alt="دليل" class="w-full max-h-44 object-cover rounded-lg border border-slate-200 dark:border-slate-700" />`;
+              if (p.note) html += `<p class="text-xs leading-relaxed text-slate-700 dark:text-slate-200">${escapeHtml(p.note)}</p>`;
+              if (p.timerMinutes) html += `<p class="text-xs font-bold text-amber-600 dark:text-amber-400">⏱️ اكتمل مؤقت ${p.timerMinutes} دقيقة</p>`;
+              preview.innerHTML = html;
+              preview.classList.remove('hidden');
+            });
+          }
+        });
+      }
+
+      // Renderers
+      function renderHeader() {
+        document.getElementById('todayLabel').textContent = getFullArabicDate(getTodayDate());
+      }
+
+      function renderKPIs() {
+        const todayKey = toDateKey(getTodayDate());
+        const totalHabits = state.habits.length;
+        const doneToday = state.habits.filter(h => Boolean(h.dates[todayKey])).length;
+        const pct = totalHabits > 0 ? Math.round((doneToday / totalHabits) * 100) : 0;
+
+        document.getElementById('kpiTodayCount').textContent = `${doneToday}/${totalHabits}`;
+        document.getElementById('kpiTodayPct').textContent = `${pct}%`;
+        document.getElementById('kpiTodayBar').style.width = `${pct}%`;
+
+        let maxCurrent = 0;
+        let maxCurrentName = '';
+        let maxBest = 0;
+        let totalChecks = 0;
+
+        state.habits.forEach(h => {
+          const cur = calcCurrentStreak(h);
+          const best = calcBestStreak(h);
+          totalChecks += calcTotalDone(h);
+          if (cur > maxCurrent) {
+            maxCurrent = cur;
+            maxCurrentName = h.name;
+          }
+          if (best > maxBest) maxBest = best;
+        });
+
+        document.getElementById('kpiCurrentStreak').textContent = maxCurrent;
+        document.getElementById('kpiCurrentStreakName').textContent = maxCurrent > 0
+          ? `أطول سلسلة: ${maxCurrentName}`
+          : 'ابدأ اليوم لتشعل أول ستريك';
+
+        document.getElementById('kpiBestStreak').textContent = maxBest;
+        document.getElementById('kpiTotalDone').textContent = totalChecks;
+        document.getElementById('kpiActiveCount').textContent = `${totalHabits} ${totalHabits === 1 ? 'عادة فعّالة' : 'عادات فعّالة'}`;
+
+        const allDoneBanner = document.getElementById('allDoneBanner');
+        if (totalHabits > 0 && doneToday === totalHabits) {
+          allDoneBanner.classList.remove('hidden');
+        } else {
+          allDoneBanner.classList.add('hidden');
+        }
+
+        const motivation = document.getElementById('motivationText');
+        if (totalHabits === 0) {
+          motivation.textContent = 'أضف أول عادة إلك حتى تبدي تتابع إنجازاتك يومياً.';
+        } else if (doneToday === totalHabits) {
+          motivation.textContent = 'ممتاز! أنجزت كل عادات اليوم 100%. ارتاح وانتظر تحدي باجر!';
+        } else if (doneToday > 0) {
+          const left = totalHabits - doneToday;
+          motivation.textContent = `باقي إلك ${left} ${left === 1 ? 'عادة وحدة' : 'عادات'} حتى تكمّل اليوم وتكبر الستريك مالتك.`;
+        } else {
+          motivation.textContent = 'اضغط على زر "إنجاز" يم أي عادة تكملها حتى يزيد الستريك. التسجيل متاح لليوم فقط (كل يوم بيومه).';
+        }
+      }
+
+      function renderWeeklyChart() {
+        const container = document.getElementById('weeklyChart');
+        const today = getTodayDate();
+        const total = state.habits.length;
+        let pctSum = 0;
+
+        const bars = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = addDays(today, -i);
+          const key = toDateKey(d);
+          const done = state.habits.filter(h => Boolean(h.dates[key])).length;
+          const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+          pctSum += pct;
+          const isToday = i === 0;
+          const heightPct = pct > 0 ? Math.max(pct, 12) : 6;
+          const dayLabel = isToday ? 'اليوم' : getShortArabicDay(d);
+
+          bars.push(`
+            <div class="flex flex-col items-center justify-end h-full gap-1.5">
+              <span class="text-[10px] font-bold ${pct > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${pct}%</span>
+              <div class="w-full max-w-[34px] flex-1 flex items-end bg-slate-100 dark:bg-slate-800 rounded-xl overflow-hidden p-0.5">
+                <div class="w-full rounded-lg transition-all duration-500 ${
+                  pct === 100 ? 'bg-emerald-500' : pct > 0 ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'
+                }" style="height: ${heightPct}%"></div>
+              </div>
+              <span class="text-[11px] font-semibold ${isToday ? 'text-slate-900 dark:text-white font-extrabold' : 'text-slate-500 dark:text-slate-400'} truncate max-w-full">${dayLabel}</span>
+            </div>
+          `);
+        }
+
+        container.innerHTML = bars.join('');
+        const avg = Math.round(pctSum / 7);
+        document.getElementById('weeklyAvgBadge').textContent = `المعدل: ${avg}%`;
+      }
+
+      function renderCategoryTabs() {
+        const container = document.getElementById('categoryTabs');
+        container.innerHTML = CATEGORIES.map(cat => {
+          const active = state.categoryFilter === cat;
+          return `<button type="button" data-cat="${cat}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+            active
+              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent shadow-sm'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }">${cat}</button>`;
+        }).join('');
+
+        container.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.categoryFilter = btn.dataset.cat;
+            renderCategoryTabs();
+            renderHabitsList();
+          });
+        });
+      }
+
+      function renderStatusFilterButtons() {
+        document.querySelectorAll('.status-filter-btn').forEach(btn => {
+          const active = state.statusFilter === btn.dataset.status;
+          btn.className = `status-filter-btn py-1.5 text-xs rounded-lg transition-all ${
+            active
+              ? 'font-bold bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white'
+              : 'font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`;
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function renderHabitsList() {
+        const container = document.getElementById('habitsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const today = getTodayDate();
+        const todayKey = toDateKey(today);
+        const q = state.searchQuery.trim().toLowerCase();
+
+        const filtered = state.habits.filter(h => {
+          if (state.categoryFilter !== 'الكل' && h.category !== state.categoryFilter) return false;
+          const doneToday = Boolean(h.dates[todayKey]);
+          if (state.statusFilter === 'pending' && doneToday) return false;
+          if (state.statusFilter === 'done' && !doneToday) return false;
+          if (q && !h.name.toLowerCase().includes(q) && !(h.goal || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        container.innerHTML = filtered.map(h => {
+          const color = getColorMeta(h.color);
+          const doneToday = Boolean(h.dates[todayKey]);
+          const streak = calcCurrentStreak(h);
+          const best = calcBestStreak(h);
+          const atRisk = isAtRiskToday(h);
+
+          const miniDays = [];
+          for (let i = 6; i >= 0; i--) {
+            const d = addDays(today, -i);
+            const key = toDateKey(d);
+            const isDone = Boolean(h.dates[key]);
+            const isDayToday = i === 0;
+            const dayName = isDayToday ? 'اليوم' : getShortArabicDay(d).slice(0, 2);
+
+            if (isDayToday) {
+              miniDays.push(`
+                <button type="button" data-action="toggle-day" data-id="${h.id}" data-date="${key}" title="${d.toLocaleDateString('ar-IQ', { weekday: 'long', day: 'numeric', month: 'short' })} (اليوم)"
+                  class="w-9 h-9 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold transition-all border ${
+                    isDone
+                      ? `${color.bg} text-white border-transparent shadow-sm check-pop`
+                      : 'bg-slate-50 dark:bg-slate-800 border-dashed border-amber-500 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }">
+                  <span>${isDone ? '✓' : dayName}</span>
+                </button>
+              `);
+            } else {
+              miniDays.push(`
+                <div title="${d.toLocaleDateString('ar-IQ', { weekday: 'long', day: 'numeric', month: 'short' })} (للعرض فقط)"
+                  class="w-9 h-9 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold border select-none cursor-default ${
+                    isDone
+                      ? `${color.bg} text-white border-transparent opacity-90`
+                      : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-800 text-slate-400 opacity-75'
+                  }">
+                  <span>${isDone ? '✓' : dayName}</span>
+                </div>
+              `);
+            }
+          }
+
+          return `
+            <article class="bg-white dark:bg-slate-900 rounded-2xl p-4 border transition-all shadow-sm ${
+              doneToday
+                ? 'border-emerald-200 dark:border-emerald-900/70'
+                : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+            }">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <!-- Left Info -->
+                <div class="flex items-start gap-3 min-w-0 flex-1">
+                  <button type="button" data-action="toggle-today" data-id="${h.id}" title="${doneToday ? 'إلغاء إنجاز اليوم' : 'تحديد كمكتمل اليوم'}"
+                    class="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center text-2xl transition-all active:scale-95 ${
+                      doneToday ? `${color.bg} text-white shadow-md check-pop` : `${color.soft} hover:scale-105`
+                    }">
+                    ${doneToday ? '✓' : h.emoji}
+                  </button>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center flex-wrap gap-2">
+                      <h3 class="font-extrabold text-sm sm:text-base ${doneToday ? 'line-through text-slate-400 dark:text-slate-500' : ''} truncate">${escapeHtml(h.name)}</h3>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(h.category)}</span>
+                      ${getProofBadgeLabel(h) ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300">${escapeHtml(getProofBadgeLabel(h))}</span>` : ''}
+                      <span class="inline-flex items-center gap-1 text-xs font-extrabold px-2 py-0.5 rounded-lg ${
+                        streak > 0
+                          ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 streak-glow'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                      }">
+                        <span>🔥</span>
+                        <span>${streak} ${streak === 1 ? 'يوم' : 'أيام'}</span>
+                      </span>
+                    </div>
+
+                    <div class="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      ${h.goal ? `<span class="truncate max-w-xs">${escapeHtml(h.goal)}</span>` : ''}
+                      <span>أفضل ستريك: <strong class="text-slate-700 dark:text-slate-200">${best}</strong></span>
+                      ${atRisk ? `<span class="text-amber-600 dark:text-amber-400 font-bold">أنجزها اليوم حتى ما ينكسر الستريك!</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Controls -->
+                <div class="flex flex-wrap items-center justify-between md:justify-end gap-2.5 shrink-0">
+                  <div class="flex items-center gap-1">
+                    ${miniDays.join('')}
+                  </div>
+
+                  <div class="flex items-center gap-1 border-r border-slate-100 dark:border-slate-800 pr-2 mr-1">
+                    <button type="button" data-action="history" data-id="${h.id}" title="سجل 35 يوم" class="p-2 rounded-xl text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors">
+                      <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-action="edit" data-id="${h.id}" title="تعديل" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-action="delete" data-id="${h.id}" title="حذف" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        // Attach event handlers via delegation
+        container.querySelectorAll('button[data-action]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+            if (action === 'toggle-today') {
+              toggleHabitDate(id, todayKey, true);
+            } else if (action === 'toggle-day') {
+              toggleHabitDate(id, btn.dataset.date, btn.dataset.date === todayKey);
+            } else if (action === 'history') {
+              openHistoryModal(id);
+            } else if (action === 'edit') {
+              openHabitModal(id);
+            } else if (action === 'delete') {
+              openDeleteModal(id);
+            }
+          });
+        });
+
+        lucide.createIcons({ nodes: [container] });
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderKPIs();
+        renderWeeklyChart();
+        renderCategoryTabs();
+        renderStatusFilterButtons();
+        renderHabitsList();
+      }
+
+      // Data export / import
+      function exportData() {
+        const blob = new Blob([JSON.stringify(state.habits, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `silsila-backup-${toDateKey(getTodayDate())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير النسخة الاحتياطية ✓');
+      }
+
+      function importData(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!Array.isArray(parsed)) throw new Error('invalid');
+            state.habits = parsed
+              .filter(item => item && typeof item.name === 'string')
+              .map(h => ({
+                id: h.id || ('h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                name: h.name,
+                goal: h.goal || '',
+                category: h.category || 'أخرى',
+                emoji: h.emoji || '🎯',
+                color: h.color || 'emerald',
+                proofType: h.proofType || 'none',
+                timerMinutes: Number(h.timerMinutes) > 0 ? Number(h.timerMinutes) : 20,
+                dates: (h.dates && typeof h.dates === 'object') ? h.dates : {},
+                proofs: (h.proofs && typeof h.proofs === 'object') ? h.proofs : {},
+                createdAt: h.createdAt || toDateKey(getTodayDate()),
+              }));
+            saveState();
+            renderAll();
+            document.getElementById('dataModal').classList.add('hidden');
+          closeProofModal();
+            showToast('تم استيراد بياناتك بنجاح ✓');
+          } catch (err) {
+            showToast('الملف غير صالح، تأكد إنه نسخة JSON صحيحة', 'error');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Bind global events
+      document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+      document.getElementById('addHabitBtn').addEventListener('click', () => openHabitModal());
+      document.getElementById('emptyAddBtn').addEventListener('click', () => openHabitModal());
+      document.getElementById('closeHabitModal').addEventListener('click', closeHabitModal);
+      document.getElementById('cancelHabitBtn').addEventListener('click', closeHabitModal);
+      document.getElementById('habitForm').addEventListener('submit', handleSaveHabit);
+
+      document.getElementById('closeHistoryModal').addEventListener('click', closeHistoryModal);
+      document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+      document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDelete);
+
+      document.getElementById('dataMenuBtn').addEventListener('click', () => {
+        document.getElementById('dataModal').classList.remove('hidden');
+      });
+      document.getElementById('closeDataModal').addEventListener('click', () => {
+        document.getElementById('dataModal').classList.add('hidden');
+      });
+      document.getElementById('exportBtn').addEventListener('click', exportData);
+      document.getElementById('importInput').addEventListener('change', (e) => {
+        importData(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        state.habits = getDefaultHabits();
+        saveState();
+        renderAll();
+        document.getElementById('dataModal').classList.add('hidden');
+        showToast('رجعت العادات الافتراضية', 'info');
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderHabitsList();
+      });
+
+      document.querySelectorAll('.status-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statusFilter = btn.dataset.status;
+          renderStatusFilterButtons();
+          renderHabitsList();
+        });
+      });
+
+      document.getElementById('habitProofTypeInput').addEventListener('change', (e) => {
+        document.getElementById('timerMinutesWrapper').classList.toggle('hidden', e.target.value !== 'timer');
+      });
+
+      document.getElementById('closeProofModal').addEventListener('click', closeProofModal);
+      document.getElementById('cancelProofBtn').addEventListener('click', closeProofModal);
+      document.getElementById('undoTodayProofBtn').addEventListener('click', () => {
+        if (!state.activeProofHabitId) return;
+        undoHabitToday(state.activeProofHabitId);
+        closeProofModal();
+      });
+      document.getElementById('shareProofBtn').addEventListener('click', shareProofText);
+
+      document.getElementById('proofPhotoInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, (dataUrl) => {
+          state.draftProofPhoto = dataUrl;
+          document.getElementById('proofPhotoPreviewImg').src = dataUrl;
+          document.getElementById('proofPhotoPreviewWrap').classList.remove('hidden');
+          document.getElementById('proofPhotoDropzone').classList.add('hidden');
+          updateSubmitProofButton();
+        });
+      });
+
+      document.getElementById('removeProofPhotoBtn').addEventListener('click', () => {
+        state.draftProofPhoto = '';
+        document.getElementById('proofPhotoInput').value = '';
+        document.getElementById('proofPhotoPreviewWrap').classList.add('hidden');
+        document.getElementById('proofPhotoDropzone').classList.remove('hidden');
+        updateSubmitProofButton();
+      });
+
+      document.getElementById('proofNoteInput').addEventListener('input', updateSubmitProofButton);
+
+      document.getElementById('timerToggleBtn').addEventListener('click', () => {
+        if (state.timerRemainingSec <= 0) return;
+        if (state.timerRunning) {
+          stopProofTimer();
+          updateTimerUI();
+        } else {
+          state.timerRunning = true;
+          updateTimerUI();
+          state.timerInterval = setInterval(() => {
+            state.timerRemainingSec = Math.max(0, state.timerRemainingSec - 1);
+            if (state.timerRemainingSec <= 0) {
+              stopProofTimer();
+              triggerConfetti(false);
+            }
+            updateTimerUI();
+          }, 1000);
+        }
+      });
+
+      document.getElementById('timerResetBtn').addEventListener('click', () => {
+        stopProofTimer();
+        state.timerRemainingSec = state.timerTotalSec;
+        updateTimerUI();
+      });
+
+      document.getElementById('submitProofBtn').addEventListener('click', () => {
+        const habit = state.habits.find(h => h.id === state.activeProofHabitId);
+        if (!habit) return;
+        const pt = habit.proofType || 'none';
+        const now = new Date();
+        const timestamp = now.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+        const proofObj = {
+          type: pt,
+          timestamp,
+        };
+        if (pt === 'photo' || pt === 'both') proofObj.photoDataUrl = state.draftProofPhoto;
+        if (pt === 'note' || pt === 'both') proofObj.note = document.getElementById('proofNoteInput').value.trim();
+        if (pt === 'timer') proofObj.timerMinutes = Number(habit.timerMinutes) || 20;
+
+        completeHabitToday(habit.id, proofObj);
+        closeProofModal();
+      });
+
+      // Close modals on backdrop click
+      ['habitModal', 'historyModal', 'deleteModal', 'dataModal', 'proofModal'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', (e) => {
+          if (e.target === el) {
+            if (id === 'proofModal') closeProofModal();
+            else el.classList.add('hidden');
+          }
+        });
+      });
+
+      // Escape key closes modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeHabitModal();
+          closeHistoryModal();
+          closeDeleteModal();
+          document.getElementById('dataModal').classList.add('hidden');
+        }
+      });
+
+      // PWA Install Prompt & Service Worker
+      let deferredInstallPrompt = null;
+      const installBtn = document.getElementById('installAppBtn');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+      if (!isStandalone && isIOS && installBtn) {
+        installBtn.classList.remove('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (!isStandalone && installBtn) installBtn.classList.remove('hidden');
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            try {
+              const choice = await deferredInstallPrompt.userChoice;
+              if (choice && choice.outcome === 'accepted') {
+                installBtn.classList.add('hidden');
+              }
+            } catch (err) {}
+            deferredInstallPrompt = null;
+          } else if (isIOS) {
+            showToast('اضغط زر المشاركة بسفاري ثم "إضافة إلى الشاشة الرئيسية"', 'info');
+          } else {
+            showToast('من قائمة المتصفح اختار "تثبيت التطبيق" أو "إضافة للشاشة الرئيسية"', 'info');
+          }
+        });
+      }
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Init
+      loadTheme();
+      loadState();
+      renderAll();
+      hydrateFromIDB();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
